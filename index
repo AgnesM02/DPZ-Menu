@@ -1,9 +1,514 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>好綿豆花 點餐</title>
-<style>html,body{margin:0;height:100%}iframe{display:block;border:0;width:100%;height:100%}</style>
-<iframe src="https://script.google.com/macros/s/GANTI_INI/exec" title="點餐"></iframe>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--page:#e8e6e1;--bg:#fffdf8;--fg:#1b1b1e;--line:#999}
+@media (prefers-color-scheme:dark){:root{--page:#0e0e10;--bg:#1b1b1e;--fg:#fff;--line:#666}}
+body{margin:0;background:var(--page);font:500 17px/1.5 "Noto Serif TC",serif;color:var(--fg)}
+main{max-width:460px;margin:auto;background:var(--bg);min-height:100vh;padding:12px;box-sizing:border-box}
+section{border:1px solid var(--line);padding:14px}
+header{text-align:center}h1,h2{margin:4px 0}small{font-size:.7em}h1{white-space:pre-line}#items h2{text-align:center}
+input,button{font:inherit;box-sizing:border-box;padding:10px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+input{width:100%;margin:6px 0}
+.lang{display:flex;justify-content:flex-end;gap:6px}.lang button{padding:4px 10px;font-size:.85em}
+.go{display:block;width:100%;background:#c8202c;color:#fff;border:0;margin:12px 0}
+button:disabled{opacity:.4}
+.item{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;white-space:pre-line}
+.desc{display:block}
+hr{border:0;border-top:4px double var(--fg);margin:18px 0}
+.badge{background:#c8202c;color:#fff;border-radius:50%;width:40px;height:40px;display:grid;place-content:center;font-size:10px;line-height:13px;white-space:pre;text-align:center}
+.tag{background:#c8202c;color:#fff;padding:2px 10px;display:inline-block;margin:8px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.on{background:var(--fg);color:var(--bg)}.off{text-decoration:line-through}
+#stock button{margin:0 6px 6px 0}
+.line{display:flex;gap:10px;align-items:center;margin:8px 0}.line span:first-child{flex:1}
+.box,.card{border:1px solid var(--line);padding:10px;margin:8px 0}.card{white-space:pre-line}
+.total{display:flex;justify-content:space-between;border:2px solid var(--fg);padding:12px;margin:14px 0;font-size:1.5em;font-weight:800}
+.center{text-align:center}.warn{display:block;color:#e0303c;font-size:1.2em}
+.big{font-size:1.4em;text-align:center}.no{font-size:5rem;text-align:center}
+#poster{background:#fff;color:#000;text-align:center;padding:16px}#qr img{margin:auto}
+[hidden]{display:none!important}
+@media print{body *{visibility:hidden}#poster,#poster *{visibility:visible}#poster{position:absolute;top:0;left:0;right:0}}
+</style>
+</head>
+<body>
+<main>
+<div class="lang"><button id="zh">中文</button><button id="en">English</button></div>
+<header>
+  <svg width="64" viewBox="0 0 60 40" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 16h52c0 12-12 21-26 21S4 28 4 16zM17 16q13-12 26 0"/></svg>
+  <h1 data-t>手沖豆花 好綿</h1><div id="sub">Soy Pudding</div><small data-t>10度濃漿手沖功夫豆花 綿細紮實</small>
+</header>
+<section id="info">
+  <h2 data-t>顧客資料</h2>
+  <input id="name" data-ph="稱呼（取餐時叫號用）" maxlength="30">
+  <input id="phone" type="tel" data-ph="手機號碼 09xxxxxxxx">
+  <p data-t>用餐方式</p>
+  <div class="grid"><button id="dineIn" data-t>內用</button><button id="takeOut" data-t>外帶</button></div>
+  <div id="bagBox" hidden>
+    <p data-t>需要購買塑膠袋嗎？</p>
+    <small data-t>3 份以內：小袋 1元；超過 3 份：大袋 2元（超過 3 種配料的餐點算 2 份）</small>
+    <div class="grid"><button id="bagYes" data-t>要塑膠袋</button><button id="bagNo" data-t>不需要</button></div>
+  </div>
+  <p class="warn" id="msg"></p>
+  <button class="go" id="toMenu" data-t>下一步：選擇餐點</button>
+  <button id="toStore" data-t>店員登入</button>
+</section>
+<section id="login" hidden>
+  <h2 data-t>店員登入</h2>
+  <input id="pw" type="password" data-ph="店員密碼">
+  <p class="warn" id="pwMsg"></p>
+  <button class="go" id="enter" data-t>登入</button>
+  <button id="leave" data-t>返回上一頁</button>
+</section>
+<section id="menu" hidden>
+  <div style="text-align:right" data-t>選2種料</div>
+  <div id="items"></div>
+  <p><small data-t>・門市提供加冰服務，如有需要請告知門市人員</small></p>
+  <div id="cart"></div>
+  <div class="total"><span data-t>合計</span><span id="total"></span></div>
+  <button class="go" id="toPay" data-t disabled>下一步：付款</button>
+  <button id="toInfo" data-t>返回上一頁</button>
+</section>
+<section id="top" hidden>
+  <h2 id="topTitle"></h2>
+  <div id="choices"></div>
+  <button class="go" id="add"></button>
+  <button id="cancel" data-t>返回菜單</button>
+</section>
+<section id="pay" hidden>
+  <h2 class="big" data-t>請至櫃台付款</h2>
+  <div class="box" id="summary"></div>
+  <div class="total"><span data-t>合計</span><span id="payTotal"></span></div>
+  <div class="box"><div data-t>可使用：</div><ol><li data-t>現金</li><li data-t>悠遊卡</li></ol></div>
+  <p class="center" data-t>請準備載具（電子發票）</p>
+  <p class="warn center" data-t>付款後餐點無法更改或更換，請確認內容正確。</p>
+  <button class="go" id="send" data-t>送出訂單</button>
+  <button id="back" data-t>返回修改</button>
+</section>
+<section id="done" hidden>
+  <div class="big" data-t>取餐號碼</div><div class="no" id="no"></div>
+  <div class="big" id="who"></div>
+  <p class="big" id="payNow" data-t>請至櫃台付款</p>
+  <div class="box center">
+    <div data-t>如需累積點數，請開啟 LINE 或相機掃描 QR Code</div>
+    <div data-t>消費 100 元 = 2 點</div>
+    <b class="warn" data-t>QR Code 禁止拍照！</b>
+  </div>
+  <h2 class="big" id="status"></h2>
+  <p class="warn center" data-t>付款後餐點無法更改或更換，請確認內容正確。</p>
+  <button class="go" id="edit" data-t>返回修改訂單</button>
+  <button id="peek" data-t>預覽：看店家畫面</button>
+</section>
+<section id="store" hidden>
+  <button id="storeBack" data-t>返回上一頁</button>
+  <h2 data-t>訂單管理</h2>
+  <div id="list">載入中…</div>
+  <h2 data-t>供應開關（售完請點一下）</h2>
+  <div id="stock"></div>
+  <h2 data-t>桌上 QR Code</h2>
+  <input id="url">
+  <div id="poster"><h2 data-t>掃碼點餐</h2><div id="qr"></div></div>
+  <button class="go" id="print" data-t>列印 QR Code</button>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, parent) => {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  parent.append(e);
+  return e;
+};
+const show = id => {
+  ['info', 'login', 'menu', 'top', 'pay', 'done', 'store'].forEach(s => $(s).hidden = s !== id);
+  scrollTo(0, 0);
+};
+// 預覽模式：直接打開此檔案時使用內建菜單，訂單不會送出
+const DEMO = typeof google === 'undefined';
+const demoData = {
+  items: [['古早味豆花', 60, 40, '秘製糖水'], ['仙草豆花', 60, 40, '一半豆花；一半仙草凍；加秘製糖水'],
+    ['豆漿仙草豆花', 70, 50, '一半豆花；一半仙草凍；加豆漿', 1], ['豆漿豆花', 70, 50, '', 1],
+    ['檸檬豆花', 65, 45, '夏季限定', 0, '豆花', 0], ['薑汁豆花', 65, 45, '冬季限定'],
+    ['紫米紅豆豆花', 0, 55, ''], ['紫米紅豆湯', 0, 55, ''],
+    ['豆漿霜淇淋', 39, 0, '15度濃豆漿製作', 0, '冰品'], ['豆漿聖代', 75, 0, '15度濃豆漿製作', 0, '聖代'],
+    ['黑糖奶酪刨冰', 110, 0, '夏季限定 手炒黑糖\n固定配料：10度濃豆漿奶酪、綜合圓、黑糖珍珠、紅豆', 0, '冰品'],
+    ['黑糖刨冰', 85, 0, '夏季限定 手炒黑糖\n可任選4種配料', 0, '刨冰']]
+    .map(([name, price, plain, desc, sugar = 0, kind = '豆花', on = 1]) =>
+      ({ name, price, plain, desc, sugar: !!sugar, kind, on: !!on })),
+  tops: ['薏仁', '仙草凍', '綜合圓(芋圓.地瓜圓)', '湯圓', '紅豆', '黑糖粿', '黑糖珍珠', '花生'].map(name => ({ name, on: true })),
+  flavors: ['黑糖珍珠聖代', '雙Q聖代（珍珠、綜合圓）', '紅豆聖代'].map(name => ({ name, on: true }))
+};
+const demoOrders = [{ no: 1, name: '範例顧客', phone: '0912345678', total: 61, status: '待付款',
+  items: '【外帶】\n仙草豆花（薏仁、紅豆）\n塑膠袋（小）1元' }];
+async function demo(fn, ...a) {
+  if (fn === 'getMenu') return demoData;
+  if (fn === 'createOrder') {
+    const d = a[0], zh = b => {
+      const p = [b.flavor, b.plain ? '不加料' : b.tops.join('、'), b.sugar].filter(Boolean).join('，');
+      return b.item + (p ? '（' + p + '）' : '');
+    };
+    let o = demoOrders.find(x => x.no === d.no);
+    if (o && !['待付款', '修改中'].includes(o.status)) throw new Error('LOCKED');
+    if (!o) demoOrders.push(o = { no: demoOrders.length + 1 });
+    const fee = bagFee();
+    const lines = ['【' + d.dine + '】', ...d.bowls.map(zh)];
+    if (fee) lines.push('塑膠袋（' + (fee === 1 ? '小' : '大') + '）' + fee + '元');
+    Object.assign(o, { name: d.name, phone: d.phone, items: lines.join('\n'), total: total(), status: '待付款' });
+    return { no: o.no, total: o.total };
+  }
+  if (fn === 'getStatus') return demoOrders.find(x => x.no === a[0]).status;
+  if (fn === 'getOrders') return demoOrders.filter(x => ['待付款', '修改中'].includes(x.status))
+    .concat(demoOrders.filter(x => x.status === '已付款').slice(-10).reverse()).map(x => ({ ...x }));
+  if (fn === 'getUrl') {
+    if (a[0] !== '123456') throw new Error('密碼錯誤');
+    return location.href;
+  }
+  if (fn === 'editOrder') {
+    const o = demoOrders.find(x => x.no === a[0]);
+    if (!['待付款', '修改中'].includes(o.status)) return false;
+    o.status = '修改中';
+    return true;
+  }
+  if (fn === 'setStatus') { demoOrders.find(x => x.no === a[1]).status = a[2]; return true; }
+  if (fn === 'setAvail') demoData[{ 品項: 'items', 配料: 'tops', 聖代口味: 'flavors' }[a[1]]]
+    .find(x => x.name === a[2]).on = a[3];
+}
+const call = (fn, ...a) => DEMO ? demo(fn, ...a) : new Promise((ok, no) =>
+  google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
+
+const EN = {
+  '已付款，請稍候叫號': 'Paid. Please wait to be called.', '已付款（最近 10 筆）': 'Paid (last 10)',
+  '份': ' items', '預覽：看店家畫面': 'Preview: see the store screen',
+  '訂單管理': 'Order management', '目前沒有訂單': 'No orders yet', '供應開關（售完請點一下）': 'Availability (tap when sold out)',
+  '品項': 'Items', '配料': 'Toppings', '聖代口味': 'Sundae flavors', '供應中': 'Available', '已售完': 'Sold out',
+  '桌上 QR Code': 'Table QR code', '掃碼點餐': 'Scan to order', '列印 QR Code': 'Print QR code',
+  '已付款': 'Paid', '製作完成': 'Ready', '已取餐': 'Picked up', '取消訂單': 'Cancel order',
+  '確定取消這筆訂單？': 'Cancel this order?', '訂單已更新，請重新確認': 'This order changed. Please check again.',
+  '塑膠袋（小）': 'Small plastic bag ', '塑膠袋（大）': 'Large plastic bag ',
+  '手沖豆花 好綿': 'Hand-made Soy Pudding\nSilky smooth', '10度濃漿手沖功夫豆花 綿細紮實': 'Rich 10° soy milk, silky and dense',
+  '顧客資料': 'Your details', '稱呼（取餐時叫號用）': 'Name (called at pickup)', '手機號碼 09xxxxxxxx': 'Phone 09xxxxxxxx',
+  '下一步：選擇餐點': 'Next: choose items', '店員登入': 'Staff login', '店員密碼': 'Staff password', '登入': 'Log in', '密碼錯誤': 'Wrong password',
+  '返回上一頁': 'Back', '用餐方式': 'Dine in or take out?', '內用': 'Dine in', '外帶': 'Take out',
+  '需要購買塑膠袋嗎？': 'Do you want to buy a plastic bag?', '要塑膠袋': 'Yes, a bag', '不需要': 'No bag',
+  '3 份以內：小袋 1元；超過 3 份：大袋 2元（超過 3 種配料的餐點算 2 份）': 'Up to 3 items: small bag NT$1. More than 3: large bag NT$2 (a bowl with over 3 toppings counts as 2)',
+  '小塑膠袋': 'Small plastic bag', '大塑膠袋': 'Large plastic bag', '請選擇內用或外帶及是否需要塑膠袋': 'Please choose dine in or take out, and bag option',
+  '付款後餐點無法更改或更換，請確認內容正確。': 'After payment, items cannot be changed or replaced. Please check your order.',
+  '返回修改訂單': 'Go back and change order', '修改中': 'Being changed', '已付款，無法更改': 'Already paid. It cannot be changed.', '選2種料': '2 toppings included',
+  '菜單載入中…': 'Loading menu…', '冰品': 'Ice desserts', '・門市提供加冰服務，如有需要請告知門市人員': '・Ice available, please ask our staff',
+  '合計': 'Total', '下一步：付款': 'Next: payment', '加入訂單': 'Add to order', '返回菜單': 'Back to menu',
+  '請至櫃台付款': 'Please pay at the counter', '可使用：': 'We accept:', '現金': 'Cash', '悠遊卡': 'EasyCard',
+  '請準備載具（電子發票）': 'Have your e-invoice carrier (載具) ready', '送出訂單': 'Send order', '返回修改': 'Back to edit',
+  '取餐號碼': 'Order number', '如需累積點數，請開啟 LINE 或相機掃描 QR Code': 'To collect points, scan the QR code with LINE or your camera',
+  '消費 100 元 = 2 點': 'NT$100 = 2 points', 'QR Code 禁止拍照！': 'Do NOT photograph the QR code!',
+  '刪除': 'Remove', '暫停供應': 'unavailable', '不加料': 'No toppings', '甜度': 'Sweetness', '請選口味': 'Choose a flavor',
+  '請選2種料，第3種起每種+13元': 'Choose 2 toppings, +NT$13 for each extra', '配料每種+13元，或選不加料': '+NT$13 per topping, or no toppings',
+  '請選4種料': 'Choose 4 toppings', '請輸入稱呼及正確的手機號碼': 'Please enter your name and a valid phone number',
+  '已售完，請刪除後重新選擇': 'is sold out. Please remove it and choose again.', '預覽模式：訂單不會送到店家': 'Preview: orders are not sent',
+  '預覽模式：訂單未送到店家': 'Preview: order not sent', '待付款': 'Awaiting payment', '製作中': 'Preparing', '可取餐': 'Ready for pickup',
+  '完成': 'Completed', '取消': 'Cancelled', '夏季限定': 'Summer\nonly', '冬季限定': 'Winter\nonly',
+  '古早味豆花': 'Classic Soy Pudding', '秘製糖水': 'Brown Sugar Syrup', '仙草豆花': 'Grass Jelly Soy Pudding',
+  '一半豆花；一半仙草凍；加秘製糖水': 'Half Soy Pudding, half grass jelly, Brown Sugar Syrup', '豆漿仙草豆花': 'Soy Milk Grass Jelly Soy Pudding',
+  '一半豆花；一半仙草凍；加豆漿': 'Half Soy Pudding, half grass jelly, soy milk', '豆漿豆花': 'Soy Milk Soy Pudding',
+  '檸檬豆花': 'Lemon Soy Pudding', '薑汁豆花': 'Ginger Soy Pudding', '紫米紅豆豆花': 'Purple Rice Red Bean Soy Pudding', '紫米紅豆湯': 'Purple Rice Red Bean Soup',
+  '豆漿霜淇淋': 'Soy Milk Soft Serve', '15度濃豆漿製作': 'Made with rich 15° soy milk', '豆漿聖代': 'Soy Milk Sundae',
+  '黑糖奶酪刨冰': 'Brown Sugar Panna Cotta Shaved Ice', '黑糖刨冰': 'Brown Sugar Shaved Ice', '手炒黑糖': 'Hand-stirred brown sugar',
+  '固定配料：10度濃豆漿奶酪、綜合圓、黑糖珍珠、紅豆': 'Includes soy panna cotta, mixed balls, brown sugar pearls, red beans',
+  '可任選4種配料': 'Any 4 toppings', '薏仁': "Job's tears", '仙草凍': 'Grass jelly', '綜合圓(芋圓.地瓜圓)': 'Mixed balls (taro, sweet potato)',
+  '湯圓': 'Tang yuan', '紅豆': 'Red beans', '黑糖粿': 'Brown sugar rice cake', '黑糖珍珠': 'Brown sugar pearls', '花生': 'Peanuts',
+  '黑糖珍珠聖代': 'Brown Sugar Pearl Sundae', '雙Q聖代（珍珠、綜合圓）': 'Double Q Sundae (pearls, mixed balls)', '紅豆聖代': 'Red Bean Sundae',
+  '無加糖': 'No added sugar', '原味（3分甜）': 'Original (30% sweet)'
+};
+const EXTRA = 13;
+let lang = 'zh', data, cur, sel, name, phone, order, state = '待付款', bowls = [], dine = '', bag = null, timer;
+const t = s => lang === 'en' && EN[s] || s;
+// 訂單內容以中文儲存，顯示時才翻譯
+function tr(text) {
+  if (lang !== 'en') return text;
+  Object.keys(EN).sort((a, b) => b.length - a.length).forEach(k => text = text.split(k).join(EN[k]));
+  return text.replace(/(\d+)元/g, 'NT$$$1').replace(/[、，]/g, ', ').replace(/（/g, ' (')
+    .replace(/）/g, ')').replace(/【/g, '[').replace(/】/g, ']');
+}
+const money = n => lang === 'en' ? 'NT$' + n : n + '元';
+function price(b) {
+  const it = data.items.find(i => i.name === b.item), n = b.tops.length;
+  if (it.kind !== '豆花') return it.price;
+  if (b.plain) return it.plain;
+  return it.price ? it.price + EXTRA * Math.max(0, n - 2) : it.plain + EXTRA * n;
+}
+const units = () => bowls.reduce((n, b) => n + (b.tops.length > 3 ? 2 : 1), 0);
+const bagFee = () => dine === '外帶' && bag && bowls.length ? (units() <= 3 ? 1 : 2) : 0;
+const total = () => bowls.reduce((s, b) => s + price(b), bagFee());
+function label(b) {
+  const sep = lang === 'en' ? ', ' : '、';
+  const p = [b.flavor && t(b.flavor), b.plain ? t('不加料') : b.tops.map(t).join(sep), b.sugar && t(b.sugar)].filter(Boolean).join(sep);
+  return t(b.item) + (p ? '（' + p + '）' : '');
+}
+// 括號內容換到下一行
+function named(parent, text) {
+  const i = text.search(/[（(]/);
+  parent.textContent = i < 0 ? text : text.slice(0, i);
+  if (i >= 0) el('small', text.slice(i), parent).className = 'desc';
+}
+function renderMenu() {
+  $('items').textContent = data ? '' : t('菜單載入中…');
+  if (!data) return;
+  let line = false;
+  data.items.forEach(it => {
+    if (it.kind !== '豆花' && !line) {
+      el('hr', '', $('items'));
+      el('h2', t('冰品'), $('items'));
+      line = true;
+    }
+    const row = el('button', '', $('items'));
+    row.className = 'item';
+    row.disabled = !it.on;
+    const m = it.desc.match(/^(夏季限定|冬季限定)\s*/);
+    const b = el('span', m ? (lang === 'en' ? t(m[1]) : m[1].slice(0, 2) + '\n' + m[1].slice(2)) : '', row);
+    if (m) b.className = 'badge';
+    const n = el('span', t(it.name), row);
+    const desc = (m ? it.desc.slice(m[0].length) : it.desc).split('\n').map(t).join('\n');
+    el('small', desc + (it.on ? '' : '（' + t('暫停供應') + '）'), n).className = 'desc';
+    el('span', money(it.price || it.plain) + (it.price ? '' : '\n' + t('不加料')), row);
+    row.onclick = () => openItem(it);
+  });
+}
+function openItem(it) {
+  cur = it;
+  sel = { item: it.name, tops: [], plain: it.kind === '豆花' && !it.price, sugar: '', flavor: '' };
+  draw();
+  show('top');
+}
+function draw() {
+  const box = $('choices');
+  box.textContent = '';
+  $('topTitle').textContent = t(cur.name);
+  const group = title => {
+    el('p', title, box);
+    const g = el('div', '', box);
+    g.className = 'grid';
+    return g;
+  };
+  const pick = (g, text, on, enabled, fn) => {
+    const b = el('button', '', g);
+    named(b, text);
+    b.className = on ? 'on' : '';
+    b.disabled = !enabled;
+    b.onclick = () => { fn(); draw(); };
+  };
+  const bean = cur.kind === '豆花', ice = cur.kind === '刨冰';
+  if (bean || ice) {
+    const g = group(ice ? t('請選4種料') + '（' + sel.tops.length + '/4）' : t(cur.price ? '請選2種料，第3種起每種+13元' : '配料每種+13元，或選不加料'));
+    data.tops.forEach(x => pick(g, t(x.name), sel.tops.includes(x.name), x.on, () => {
+      sel.plain = false;
+      const i = sel.tops.indexOf(x.name);
+      if (i >= 0) sel.tops.splice(i, 1);
+      else if (!ice || sel.tops.length < 4) sel.tops.push(x.name);
+    }));
+    if (bean && cur.plain) pick(g, t('不加料') + ' ' + money(cur.plain), sel.plain, true, () => { sel.plain = true; sel.tops = []; });
+  }
+  if (cur.sugar) {
+    const g = group(t('甜度'));
+    ['無加糖', '原味（3分甜）'].forEach(x => pick(g, t(x), sel.sugar === x, true, () => sel.sugar = x));
+  }
+  if (cur.kind === '聖代') {
+    const g = group(t('請選口味'));
+    data.flavors.forEach(f => pick(g, t(f.name), sel.flavor === f.name, f.on, () => sel.flavor = f.name));
+  }
+  const n = sel.tops.length;
+  const ok = ice ? n === 4 : !bean || sel.plain || n >= (cur.price ? 2 : 1);
+  $('add').disabled = !(ok && (!cur.sugar || sel.sugar) && (cur.kind !== '聖代' || sel.flavor));
+  $('add').textContent = t('加入訂單') + '（' + money(price(sel)) + '）';
+}
+function drawCart() {
+  $('cart').textContent = $('summary').textContent = '';
+  const line = (id, text, cost) => {
+    const row = el('div', '', $(id));
+    row.className = 'line';
+    el('span', text, row);
+    el('span', cost, row);
+    return row;
+  };
+  if (dine) line('summary', t(dine), '');
+  bowls.forEach((b, i) => {
+    el('button', t('刪除'), line('cart', label(b), money(price(b)))).onclick = () => { bowls.splice(i, 1); drawCart(); };
+    line('summary', label(b), money(price(b)));
+  });
+  const fee = bagFee();
+  if (fee) ['cart', 'summary'].forEach(id => line(id, t(fee === 1 ? '小塑膠袋' : '大塑膠袋') + '（' + units() + t('份') + '）', money(fee)));
+  $('total').textContent = $('payTotal').textContent = money(total());
+  $('toPay').disabled = !bowls.length;
+}
+function drawDone() {
+  if (!order) return;
+  $('no').textContent = order.no;
+  $('who').textContent = name + '　' + money(order.total);
+  $('status').textContent = t(state === '已付款' ? '已付款，請稍候叫號' : state);
+  $('payNow').hidden = state === '已付款';
+  $('edit').hidden = state !== '待付款';
+}
+if (DEMO) {
+  const banner = el('div', '預覽模式：訂單不會送到店家', document.querySelector('header'));
+  banner.className = 'tag';
+  banner.setAttribute('data-t', '');
+}
+document.querySelectorAll('[data-t]').forEach(e => e.dataset.t = e.textContent);
+// 切換語言只重畫文字，已選內容保留
+function setLang(l) {
+  lang = l;
+  $('sub').hidden = l === 'en';
+  document.documentElement.lang = l === 'en' ? 'en' : 'zh-Hant';
+  ['zh', 'en'].forEach(x => $(x).className = x === l ? 'on' : '');
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  document.querySelectorAll('[data-ph]').forEach(e => e.placeholder = t(e.dataset.ph));
+  renderMenu();
+  if (cur) draw();
+  drawCart();
+  drawDone();
+  if (!$('store').hidden) { drawStock(); refresh(); }
+}
+$('zh').onclick = () => setLang('zh');
+$('en').onclick = () => setLang('en');
+const load = () => call('getMenu').then(d => { data = d; renderMenu(); drawCart(); })
+  .catch(e => $('items').textContent = e.message);
+setLang('zh');
+load();
+
+function drawDine() {
+  $('dineIn').className = dine === '內用' ? 'on' : '';
+  $('takeOut').className = dine === '外帶' ? 'on' : '';
+  $('bagBox').hidden = dine !== '外帶';
+  $('bagYes').className = bag === true ? 'on' : '';
+  $('bagNo').className = bag === false ? 'on' : '';
+  drawCart();
+}
+$('dineIn').onclick = () => { dine = '內用'; drawDine(); };
+$('takeOut').onclick = () => { dine = '外帶'; drawDine(); };
+$('bagYes').onclick = () => { bag = true; drawDine(); };
+$('bagNo').onclick = () => { bag = false; drawDine(); };
+$('toMenu').onclick = () => {
+  name = $('name').value.trim();
+  phone = $('phone').value.replace(/[\s-]/g, '');
+  const err = !name || !/^\+?\d{8,15}$/.test(phone) ? '請輸入稱呼及正確的手機號碼'
+    : !dine || (dine === '外帶' && bag === null) ? '請選擇內用或外帶及是否需要塑膠袋' : '';
+  $('msg').textContent = t(err);
+  if (err) return;
+  load();
+  show('menu');
+};
+$('toInfo').onclick = $('leave').onclick = () => show('info');
+$('add').onclick = () => {
+  bowls.push({ ...sel, tops: [...sel.tops] });
+  drawCart();
+  show('menu');
+};
+$('cancel').onclick = $('back').onclick = () => show('menu');
+$('toPay').onclick = () => show('pay');
+$('send').onclick = async () => {
+  $('send').disabled = true;
+  try {
+    const r = await call('createOrder', { name, phone, bowls, dine, bag, no: order && order.no, key: order && order.phone });
+    order = { ...r, phone };
+    state = '待付款';
+    drawDone();
+    show('done');
+    timer = timer || setInterval(() => call('getStatus', order.no, order.phone)
+      .then(s => { if (s) { state = s; drawDone(); } }), 10000);
+  } catch (e) {
+    const m = e.message.match(/SOLD:(.+)/);
+    alert(m ? t(m[1]) + ' ' + t('已售完，請刪除後重新選擇')
+      : e.message.includes('LOCKED') ? t('已付款，無法更改') : e.message);
+    load();
+  }
+  $('send').disabled = false;
+};
+$('edit').onclick = async () => {
+  try {
+    if (!await call('editOrder', order.no, order.phone)) return alert(t('已付款，無法更改'));
+    load();
+    show('menu');
+  } catch (e) { alert(e.message); }
+};
+let pin, last = 0, audio, storeTimer;
+$('storeBack').onclick = () => {
+  clearInterval(storeTimer);
+  show(DEMO && order ? 'done' : 'info');
+  if (order) call('getStatus', order.no, order.phone).then(s => { if (s) { state = s; drawDone(); } });
+};
+$('peek').hidden = !DEMO;
+$('peek').onclick = () => $('toStore').onclick();
+async function refresh() {
+  const orders = await call('getOrders', pin);
+  const newest = Math.max(0, ...orders.map(o => o.no));
+  if (last && newest > last) {
+    const o = audio.createOscillator();
+    o.connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + .4);
+  }
+  last = Math.max(last, newest);
+  $('list').textContent = orders.length ? '' : t('目前沒有訂單');
+  let head = false;
+  orders.forEach(o => {
+    if (o.status === '已付款' && !head) { el('h3', t('已付款（最近 10 筆）'), $('list')); head = true; }
+    const c = el('div', '#' + o.no + ' ' + o.name + '（' + t(o.status) + '）\n' + tr(o.items) + '\n' + money(o.total) + '　' + o.phone + '\n', $('list'));
+    c.className = 'card';
+    const next = o.status === '待付款' ? ['已付款', '已付款'] : null;
+    const act = (status, text) => el('button', t(text), c).onclick = () => {
+      if (status === '取消' && !confirm(t('確定取消這筆訂單？'))) return;
+      call('setStatus', pin, o.no, status, o.status, o.items).then(ok => {
+        if (!ok) alert(t('訂單已更新，請重新確認'));
+        return refresh();
+      });
+    };
+    if (next) { act(...next); c.lastChild.className = 'go'; }
+    if (o.status !== '已付款') act('取消', '取消訂單');
+  });
+}
+async function drawStock() {
+  const m = await call('getMenu');
+  $('stock').textContent = '';
+  [['品項', m.items], ['配料', m.tops], ['聖代口味', m.flavors]].forEach(([tab, list]) => {
+    el('h3', t(tab), $('stock'));
+    list.forEach(x => {
+      const b = el('button', t(x.name) + '：' + t(x.on ? '供應中' : '已售完'), $('stock'));
+      b.className = x.on ? '' : 'off';
+      b.onclick = () => {
+        b.disabled = true;
+        call('setAvail', pin, tab, x.name, !x.on).then(drawStock).catch(e => alert(e.message));
+      };
+    });
+  });
+}
+function drawQr() {
+  $('qr').textContent = '';
+  new QRCode($('qr'), { text: $('url').value, width: 220, height: 220 });
+}
+$('toStore').onclick = () => {
+  $('pwMsg').textContent = '';
+  $('pw').value = DEMO ? '123456' : '';
+  show('login');
+};
+$('enter').onclick = async () => {
+  pin = $('pw').value;
+  audio = audio || new AudioContext();
+  try {
+    $('url').value = await call('getUrl', pin);
+    show('store');
+    drawQr();
+    await drawStock();
+    await refresh();
+    clearInterval(storeTimer);
+    storeTimer = setInterval(refresh, 8000);
+  } catch (e) {
+    $('pwMsg').textContent = e.message.includes('密碼錯誤') ? t('密碼錯誤') : e.message;
+  }
+};
+$('url').onchange = drawQr;
+$('print').onclick = () => print();
+</script>
+</body>
 </html>
